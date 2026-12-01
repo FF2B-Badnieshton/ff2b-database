@@ -1,10 +1,5 @@
 -- Verify ff2b_db:players on pg
 
-BEGIN;
-
-
--- Verify ff2b_db:players on pg
-
 DO $$
 BEGIN
     -- Colonnes ajoutées à persons
@@ -114,7 +109,5 @@ BEGIN
     END IF;
 END
 $$;
-
-
 
 ROLLBACK;
