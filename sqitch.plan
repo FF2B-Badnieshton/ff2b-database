@@ -15,3 +15,4 @@ schema_iam 2026-12-01T20:19:27Z Alexandre LARUE <contact@alexandre-larue.fr> # M
 schema_directory 2026-12-01T21:34:37Z Alexandre LARUE <contact@alexandre-larue.fr> # Move out all the tables dealing with physical persons or entities in directory schema
 schema_facilities 2026-12-01T22:08:03Z Alexandre LARUE <contact@alexandre-larue.fr> # Move out all tables refering to facilities in facilities schema
 schema_sport 2026-12-01T22:25:56Z Alexandre LARUE <contact@alexandre-larue.fr> # Move out all tables referring to the sports into the sport schema
+schema_documents 2026-12-02T09:45:14Z Alexandre LARUE <contact@alexandre-larue.fr> # Move out documents table into documents schemas
