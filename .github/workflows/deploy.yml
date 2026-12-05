@@ -53,14 +53,7 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: |
-          sqitch deploy \
-            db:pg://postgres:postgres@localhost:5432/ff2b_test
-
-      - name: Verify database
-        env:
-          PGPASSWORD: postgres
-        run: |
-          sqitch verify \
+          sqitch deploy --verify \
             db:pg://postgres:postgres@localhost:5432/ff2b_test
 
       - name: Check migration status
@@ -111,12 +104,6 @@ jobs:
           PGPASSWORD: ${{ secrets.PROD_DB_PASSWORD }}
         run: |
           sqitch deploy --verify prod
-
-      - name: Verify production database
-        env:
-          PGPASSWORD: ${{ secrets.PROD_DB_PASSWORD }}
-        run: |
-          sqitch verify prod
 
       - name: Check final status
         env:
