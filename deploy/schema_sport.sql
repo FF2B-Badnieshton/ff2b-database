@@ -53,6 +53,12 @@ SET SCHEMA "sport";
 ALTER TABLE public.game_participant
 SET SCHEMA "sport";
 
+ALTER TABLE public.competition_participant_status
+SET SCHEMA "sport";
+
+ALTER TABLE public.competition_participant_category
+SET SCHEMA "sport";
+
 ALTER FUNCTION public.validate_game_integrity
 SET SCHEMA "sport";
 

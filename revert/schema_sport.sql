@@ -53,6 +53,12 @@ SET SCHEMA "public";
 ALTER TABLE sport.game_participant
 SET SCHEMA "public";
 
+ALTER TABLE sport.competition_participant_status
+SET SCHEMA "public";
+
+ALTER TABLE sport.competition_participant_category
+SET SCHEMA "public";
+
 ALTER FUNCTION sport.validate_game_integrity
 SET SCHEMA "public";
 

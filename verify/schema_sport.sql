@@ -20,7 +20,9 @@ DECLARE
         'game_side',
         'game_participant',
         'game_format',
-        'game_side_result'
+        'game_side_result',
+        'competition_participant_category',
+        'competition_participant_status'
     ];
     missing_count int;
 BEGIN
