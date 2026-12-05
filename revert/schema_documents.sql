@@ -26,4 +26,10 @@ SET SCHEMA "public";
 ALTER TABLE documents.documents_projects
 SET SCHEMA "public";
 
+ALTER TABLE documents.document_types
+SET SCHEMA "public";
+
+ALTER TABLE documents.persons_documents_mentions
+SET SCHEMA "public";
+
 COMMIT;
