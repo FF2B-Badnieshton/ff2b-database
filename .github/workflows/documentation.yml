@@ -90,10 +90,17 @@ jobs:
             -db ff2b \
             -u postgres \
             -p postgres \
+            -o /output/public
 
       - name: Check generated documentation
         run: |
-          test -f site/public/index.html
+          echo "Generated files:"
+          find site -maxdepth 3 -type f | head -50
+
+          if [ ! -f site/public/index.html ]; then
+            echo "::error::SchemaSpy documentation was not generated."
+            exit 1
+          fi
 
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5
