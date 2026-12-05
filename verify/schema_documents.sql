@@ -13,7 +13,8 @@ DECLARE
         'documents_organizations',
         'documents_practices_sites',
         'documents_projects',
-        'document_types'
+        'document_types',
+        'persons_documents_mentions'
     ];
     missing_count int;
 BEGIN
