@@ -12,7 +12,8 @@ DECLARE
         'documents_licenses',
         'documents_organizations',
         'documents_practices_sites',
-        'documents_projects'
+        'documents_projects',
+        'document_types'
     ];
     missing_count int;
 BEGIN

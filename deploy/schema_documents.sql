@@ -26,5 +26,8 @@ SET SCHEMA "documents";
 ALTER TABLE public.documents_projects
 SET SCHEMA "documents";
 
+ALTER TABLE public.document_types
+SET SCHEMA "documents";
+
 
 COMMIT;
