@@ -9,3 +9,13 @@ price_licences 2026-10-16T17:40:38Z Alexandre LARUE <contact@alexandre-larue.fr>
 competition_organizer 2026-10-17T21:57:43Z Alexandre LARUE <contact@alexandre-larue.fr> # Alter table competitions to add organizing_organisation
 players 2026-10-22T19:21:39Z Alexandre LARUE <contact@alexandre-larue.fr> # Add players table to track the sportive career of a person & adaptation of bdd schema to the registration form
 arbitrator 2026-10-26T10:27:26Z Alexandre LARUE <contact@alexandre-larue.fr> # Add arbitrator for competition
+create-schemas 2026-11-30T18:51:56Z Alexandre LARUE <contact@alexandre-larue.fr> # Create logical schemas for database domain separation
+schema_shared 2026-12-01T09:16:59Z Alexandre LARUE <contact@alexandre-larue.fr> # Move out shared tables in the shared schema
+schema_iam 2026-12-01T20:19:27Z Alexandre LARUE <contact@alexandre-larue.fr> # Move out authentification & control tables to iam schema
+schema_directory 2026-12-01T21:34:37Z Alexandre LARUE <contact@alexandre-larue.fr> # Move out all the tables dealing with physical persons or entities in directory schema
+schema_facilities 2026-12-01T22:08:03Z Alexandre LARUE <contact@alexandre-larue.fr> # Move out all tables refering to facilities in facilities schema
+schema_sport 2026-12-01T22:25:56Z Alexandre LARUE <contact@alexandre-larue.fr> # Move out all tables referring to the sports into the sport schema
+schema_documents 2026-12-02T09:45:14Z Alexandre LARUE <contact@alexandre-larue.fr> # Move out documents table into documents schemas
+schema_governance 2026-12-03T15:03:25Z Alexandre LARUE <contact@alexandre-larue.fr> # Move out the table related to governance into governance schema
+schema_finance 2026-12-05T11:17:52Z Alexandre LARUE <contact@alexandre-larue.fr> # Move out all tables related to finance intothe finance schema.
+schema_audit 2026-12-05T11:33:23Z Alexandre LARUE <contact@alexandre-larue.fr> # Move table logs into schema
