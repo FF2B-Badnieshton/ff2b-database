@@ -84,20 +84,22 @@ jobs:
             --network host \
             -v "${{ github.workspace }}/site:/output" \
             schemaspy/schemaspy:latest \
-            -t pgsql \
+            -t pgsql11 \
             -host localhost \
             -port 5432 \
             -db ff2b \
             -u postgres \
             -p postgres \
-            -o /output/public
+            -schemas "shared,iam,directory,facilities,sport,documents,governance,finance,audit" \
+            -vizjs \
+            -degree 1 \
 
       - name: Check generated documentation
         run: |
           echo "Generated files:"
           find site -maxdepth 3 -type f | head -50
 
-          if [ ! -f site/public/index.html ]; then
+          if [ ! -f site/index.html ]; then
             echo "::error::SchemaSpy documentation was not generated."
             exit 1
           fi
