@@ -10,9 +10,9 @@ BEGIN;
 -- 1. Colonnes facultatives
 ALTER TABLE directory.persons
     ALTER COLUMN email DROP NOT NULL,
-    ALTER COLUMN phone_number DROP NOT NULL;
-    ALTER COLUMN birthdate DROP NOT NULL;
-    ALTER COLUMN last_name DROP NOT NULL;
+    ALTER COLUMN phone_number DROP NOT NULL,
+    ALTER COLUMN birthdate DROP NOT NULL,
+    ALTER COLUMN last_name DROP NOT NULL,
     ALTER COLUMN first_name DROP NOT NULL;
 
 -- 4. Unicité de l'email, insensible à la casse et aux espaces
