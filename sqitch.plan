@@ -19,3 +19,4 @@ schema_documents 2026-12-02T09:45:14Z Alexandre LARUE <contact@alexandre-larue.f
 schema_governance 2026-12-03T15:03:25Z Alexandre LARUE <contact@alexandre-larue.fr> # Move out the table related to governance into governance schema
 schema_finance 2026-12-05T11:17:52Z Alexandre LARUE <contact@alexandre-larue.fr> # Move out all tables related to finance intothe finance schema.
 schema_audit 2026-12-05T11:33:23Z Alexandre LARUE <contact@alexandre-larue.fr> # Move table logs into schema
+persons_unique_email [schema_directory] 2026-12-09T12:02:54Z Alexandre LARUE <contact@alexandre-larue.fr> # Make persons email/phone nullable, add case-insensitive unique index on email and lookup index on phone
