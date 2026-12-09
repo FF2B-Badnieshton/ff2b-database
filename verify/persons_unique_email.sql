@@ -10,7 +10,7 @@ BEGIN
         FROM information_schema.columns
         WHERE table_schema = 'directory'
           AND table_name = 'persons'
-          AND column_name IN ('email', 'phone_number')
+          AND column_name IN ('email', 'phone_number', 'last_name', 'first_name', 'birthdate')
           AND is_nullable = 'NO'
     ) THEN
         RAISE EXCEPTION 'directory.persons.email / phone_number doivent être nullables';
