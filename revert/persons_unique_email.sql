@@ -11,9 +11,9 @@ UPDATE directory.persons SET phone_number = '' WHERE phone_number IS NULL;
 
 ALTER TABLE directory.persons
     ALTER COLUMN email SET NOT NULL,
-    ALTER COLUMN phone_number SET NOT NULL;
-    ALTER COLUMN birthdate SET NOT NULL;
-    ALTER COLUMN last_name SET NOT NULL;
+    ALTER COLUMN phone_number SET NOT NULL,
+    ALTER COLUMN birthdate SET NOT NULL,
+    ALTER COLUMN last_name SET NOT NULL,
     ALTER COLUMN first_name SET NOT NULL;
 
 COMMIT;
