@@ -21,3 +21,5 @@ schema_finance 2026-12-05T11:17:52Z Alexandre LARUE <contact@alexandre-larue.fr>
 schema_audit 2026-12-05T11:33:23Z Alexandre LARUE <contact@alexandre-larue.fr> # Move table logs into schema
 persons_unique_email [schema_directory] 2026-12-09T12:02:54Z Alexandre LARUE <contact@alexandre-larue.fr> # Make persons email/phone nullable, add case-insensitive unique index on email and lookup index on phone
 persons_identity_check [persons_unique_email] 2026-12-10T22:08:56Z Alexandre LARUE <contact@alexandre-larue.fr> # Require first_name, last_name and birthdate on persons unless status = 2
+location-enhancement 2026-12-12T14:37:43Z Alexandre LARUE <contact@alexandre-larue.fr> # Improvements to the geographical reference tables for the location module of the API
+location-search [location-enhancement] 2026-12-12T15:22:25Z Alexandre LARUE <contact@alexandre-larue.fr> # Install unaccent & pg_trgm, add shared.normalize_name() and a trigram index for municipality name search
