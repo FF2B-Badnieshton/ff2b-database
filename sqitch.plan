@@ -23,3 +23,4 @@ persons_unique_email [schema_directory] 2026-12-09T12:02:54Z Alexandre LARUE <co
 persons_identity_check [persons_unique_email] 2026-12-10T22:08:56Z Alexandre LARUE <contact@alexandre-larue.fr> # Require first_name, last_name and birthdate on persons unless status = 2
 location-enhancement 2026-12-12T14:37:43Z Alexandre LARUE <contact@alexandre-larue.fr> # Improvements to the geographical reference tables for the location module of the API
 location-search [location-enhancement] 2026-12-12T15:22:25Z Alexandre LARUE <contact@alexandre-larue.fr> # Install unaccent & pg_trgm, add shared.normalize_name() and a trigram index for municipality name search
+licenses-enhancement [schema_finance schema_directory] 2026-12-13T00:36:21Z Alexandre LARUE <contact@alexandre-larue.fr> # One license per person/season/type and no license for an anonymized person
