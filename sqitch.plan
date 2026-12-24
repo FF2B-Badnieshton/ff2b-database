@@ -35,3 +35,4 @@ iam_anonymization_users 2026-12-18T15:18:19Z Alexandre LARUE <contact@alexandre-
 iam_users_roles_revoke_id 2026-12-18T16:16:21Z Alexandre LARUE <contact@alexandre-larue.fr> # Add new column to see who has revoked role
 forbid_logs_suppression 2026-12-24T20:51:08Z Alexandre Larue <contact@alexandre-larue.fr> # Adding a function to forbid logs deletion
 users_person_not_anonymized [iam_anonymization_users] 2026-12-24T22:31:21Z Alexandre Larue <contact@alexandre-larue.fr> # Forbid linking an account to an anonymized person
+reference_statuses [persons_identity_check iam_anonymization_users] 2026-12-25T00:00:00Z Alexandre Larue <contact@alexandre-larue.fr> # Pin the reference statuses of persons and accounts, and protect the reserved ones
