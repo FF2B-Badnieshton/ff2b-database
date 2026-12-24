@@ -33,3 +33,4 @@ iam_purge_refresh_tokens_cron [iam_purge_refresh_tokens] 2026-12-13T16:36:21Z Al
 users_roles_no_overlap [iam_users_roles_scope] 2026-12-14T15:44:23Z Alexandre LARUE <contact@alexandre-larue.fr> # Forbid overlapping active grants of the same role to the same account
 iam_anonymization_users 2026-12-18T15:18:19Z Alexandre LARUE <contact@alexandre-larue.fr> # Constraints & check of anonymization for the users accounts
 iam_users_roles_revoke_id 2026-12-18T16:16:21Z Alexandre LARUE <contact@alexandre-larue.fr> # Add new column to see who has revoked role
+forbid_logs_suppression 2026-12-24T20:51:08Z Alexandre Larue <contact@alexandre-larue.fr> # Adding a function to forbid logs deletion
