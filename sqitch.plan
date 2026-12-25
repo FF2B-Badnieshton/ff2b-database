@@ -37,3 +37,4 @@ forbid_logs_suppression 2026-12-24T20:51:08Z Alexandre Larue <contact@alexandre-
 users_person_not_anonymized [iam_anonymization_users] 2026-12-24T22:31:21Z Alexandre Larue <contact@alexandre-larue.fr> # Forbid linking an account to an anonymized person
 reference_statuses [persons_identity_check iam_anonymization_users] 2026-12-25T00:00:00Z Alexandre Larue <contact@alexandre-larue.fr> # Pin the reference statuses of persons and accounts, and protect the reserved ones
 iam_refresh_tokens_family_created_at [iam_auth_tokens] 2026-12-25T00:30:00Z Alexandre Larue <contact@alexandre-larue.fr> # Start of the session on every refresh token, to bound its lifetime
+iam_password_reset_tokens [iam_auth_tokens] 2026-12-25T01:30:00Z Alexandre Larue <contact@alexandre-larue.fr> # Hashed single-use password reset tokens
