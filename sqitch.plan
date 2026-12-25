@@ -37,3 +37,8 @@ forbid_logs_suppression 2026-12-24T20:51:08Z Alexandre Larue <contact@alexandre-
 users_person_not_anonymized [iam_anonymization_users] 2026-12-24T22:31:21Z Alexandre Larue <contact@alexandre-larue.fr> # Forbid linking an account to an anonymized person
 reference_statuses [persons_identity_check iam_anonymization_users] 2026-12-25T00:00:00Z Alexandre Larue <contact@alexandre-larue.fr> # Pin the reference statuses of persons and accounts, and protect the reserved ones
 iam_refresh_tokens_family_created_at [iam_auth_tokens] 2026-12-25T00:30:00Z Alexandre Larue <contact@alexandre-larue.fr> # Start of the session on every refresh token, to bound its lifetime
+iam_password_reset_tokens [iam_auth_tokens] 2026-12-25T01:30:00Z Alexandre Larue <contact@alexandre-larue.fr> # Hashed single-use password reset tokens
+practice_sites_scope [licenses-enhancement schema_facilities users_roles_no_overlap] 2026-12-25T10:00:00Z Alexandre Larue <contact@alexandre-larue.fr> # Attach licenses to a practice site, and forbid overlapping referent mandates
+iam_consents_versions [schema_iam persons_identity_check] 2026-12-25T12:00:00Z Alexandre Larue <contact@alexandre-larue.fr> # Version every consent, keep the consents append-only, and refuse consents for anonymized persons
+iam_account_invitations [reference_statuses iam_anonymization_users iam_password_reset_tokens] 2026-12-25T12:30:00Z Alexandre Larue <contact@alexandre-larue.fr> # Invited accounts without a password, and invitation tokens
+player_contacts_person [schema_sport players] 2026-12-25T15:00:00Z Alexandre Larue <contact@alexandre-larue.fr> # Attach the legal representative and emergency contacts to the person, not only to its player profile
