@@ -44,3 +44,4 @@ iam_account_invitations [reference_statuses iam_anonymization_users iam_password
 player_contacts_person [schema_sport players] 2026-12-25T15:00:00Z Alexandre Larue <contact@alexandre-larue.fr> # Attach the legal representative and emergency contacts to the person, not only to its player profile
 iam_email_change_links [iam_account_invitations] 2026-12-30T01:38:53Z Alexandre Larue <contact@alexandre-larue.fr> # Links that confirm a new login email
 iam_custom_roles [seed_rbac_v1] 2026-12-30T01:38:53Z Alexandre Larue <contact@alexandre-larue.fr> # Custom roles: lock the base roles, archive the others
+volunteering [practice_sites_scope reference_statuses iam_custom_roles] 2026-12-30T03:03:35Z Alexandre Larue <contact@alexandre-larue.fr> # Volunteer profiles, missions and assignments, instead of the unused volunteers table
