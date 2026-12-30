@@ -70,7 +70,7 @@ INSERT INTO finance.license_types (id, license_code, license_label) VALUES (9001
 INSERT INTO directory.persons (ff2b_id, first_name, last_name, birthdate, status)
 SELECT pg_temp.p(n), 'Prénom', 'Nom ' || n, '1990-01-01', 1 FROM generate_series(1, 9) n;
 INSERT INTO iam.users (id, person_id, email, password, statut)
-VALUES (pg_temp.p(901), pg_temp.p(9), 'admin@example.test', 'hash', 1);
+VALUES (pg_temp.p(901), pg_temp.p(9), 'tests-baseline@example.test', 'hash', 1);
 INSERT INTO finance.licenses (id, license_type, person_id, season_id, request_date, license_status, practice_site_id)
 SELECT pg_temp.p(100 + n), 9001, pg_temp.p(n), 9001, '2090-09-01', 'validée', 9001 FROM generate_series(1, 6) n;
 
