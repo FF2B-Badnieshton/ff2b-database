@@ -35,6 +35,8 @@
   - [referents](#referents)
   - [referent_status](#referent_status)
   - [volunteers](#volunteers)
+  - [missions](#missions)
+  - [assignments](#assignments)
   - [organizations](#organizations)
   - [organizations_type](#organizations_type)
   - [organizations_contact](#organizations_contact)
@@ -432,20 +434,44 @@ This table stores the municipalities with its development status as well as it's
 
 ### volunteers
 
-| Name                       | Type    | Settings                       | References                            | Note                                       |
-| -------------------------- | ------- | ------------------------------ | ------------------------------------- | ------------------------------------------ |
-| **id**               | INTEGER | 🔑 PK, not null, autoincrement |                                       | ID Unique du volontaire                    |
-| **person_id**        | UUID    | not null                       | fk_volunteers_person_id_persons       | UUID de la personne                        |
-| **manager_id**       | UUID    | not null                       | fk_volunteers_manager_id_persons      | UUID du manager                            |
-| **mission**          | TEXT    | null                           |                                       | Le contenu de la mission à effectuer      |
-| **skills**           | TEXT    | null                           |                                       | Les compétences de la personne            |
-| **availability**     | TEXT    | null                           |                                       | Contenu de la disponibilité du volontaire |
-| **location**         | INTEGER | not null                       | fk_volunteers_location_municipalities | ID du la localisation du volontaire        |
-| **application_date** | DATE    | null                           |                                       | Date de demande de volontariat             |
-| **observations**     | TEXT    | null                           |                                       | Contenu de l'observation                   |
-| **start_date**       | DATE    | not null                       |                                       | Début de la période de volontariat       |
-| **end_date**         | DATE    | null                           |                                       | Fin de la période de volontariat          |
-| **tasks**            | TEXT    | null                           |                                       | Tâches effectués par le volontaire       |
+Profil de bénévole, dans le schéma `volunteering`.
+
+| Name | Type | Settings | References | Note |
+| --- | --- | --- | --- | --- |
+| **person_id** | UUID | 🔑 PK, not null | persons | UUID de la personne |
+| **site_id** | INTEGER | null | practice_sites | Site aidé (null : toute la fédération) |
+| **skills** | TEXT[] | not null | | Codes des compétences |
+| **availability** | TEXT[] | not null | | Codes des disponibilités |
+| **note** | TEXT | null | | Note des responsables |
+| **is_active** | BOOLEAN | not null | | Toujours bénévole |
+| **created_at** | TIMESTAMPTZ | not null | | Création du profil |
+
+### missions
+
+| Name | Type | Settings | References | Note |
+| --- | --- | --- | --- | --- |
+| **id** | INTEGER | 🔑 PK, not null, autoincrement | | ID de la mission |
+| **title** | TEXT | not null | | Titre |
+| **description** | TEXT | null | | Ce qu'il y a à faire |
+| **site_id** | INTEGER | null | practice_sites | Site (null : toute la fédération) |
+| **place** | TEXT | null | | Lieu du rendez-vous |
+| **starts_at**, **ends_at** | TIMESTAMPTZ | not null | | Début et fin |
+| **capacity** | SMALLINT | null | | Nombre de bénévoles voulus (null : sans limite) |
+| **manager_id** | UUID | null | persons | Personne à contacter |
+| **status** | TEXT | not null | | `draft`, `open` ou `cancelled` |
+| **created_at** | TIMESTAMPTZ | not null | | Création de la mission |
+
+### assignments
+
+| Name | Type | Settings | References | Note |
+| --- | --- | --- | --- | --- |
+| **id** | INTEGER | 🔑 PK, not null, autoincrement | | ID de la proposition |
+| **mission_id** | INTEGER | not null | missions | Mission. Unique avec `person_id` |
+| **person_id** | UUID | not null | persons | Bénévole |
+| **status** | TEXT | not null | | `pending`, `accepted`, `declined` ou `withdrawn` |
+| **requested_at** | TIMESTAMPTZ | not null | | Date de la proposition |
+| **decided_at** | TIMESTAMPTZ | null | | Date de la décision |
+| **decided_by** | UUID | null | users | Compte qui a décidé |
 
 ### organizations
 
