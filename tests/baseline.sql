@@ -63,9 +63,9 @@ $$ SELECT ('00000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid $$;
 INSERT INTO shared.countries (id, name, code) VALUES (9001, 'Pays', 'ZZ');
 INSERT INTO shared.regions (id, name, code, country_id) VALUES (9001, 'Région', 'ZZ', 9001);
 INSERT INTO shared.departments (id, name, code, region_id) VALUES (9001, 'Département', 'ZZZ', 9001);
-INSERT INTO shared.municipalities (id, name, insee_code, department_id) VALUES (9001, 'Deshaies', 'ZZ001', 9001);
+INSERT INTO shared.municipalities (id, name, insee_code, department_id) VALUES (900001, 'Deshaies', 'ZZ001', 9001);
 INSERT INTO shared.seasons (id, start_year, end_year) VALUES (9001, 2090, 2091);
-INSERT INTO facilities.practice_sites (id, name, municipality_id) VALUES (9001, 'Site', 9001);
+INSERT INTO facilities.practice_sites (id, name, municipality_id) VALUES (9001, 'Site', 900001);
 INSERT INTO finance.license_types (id, license_code, license_label) VALUES (9001, 'test', 'Test');
 INSERT INTO directory.persons (ff2b_id, first_name, last_name, birthdate, status)
 SELECT pg_temp.p(n), 'Prénom', 'Nom ' || n, '1990-01-01', 1 FROM generate_series(1, 9) n;
