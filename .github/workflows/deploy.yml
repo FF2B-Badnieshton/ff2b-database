@@ -2,6 +2,11 @@ name: FF2B Database
 
 on:
   workflow_dispatch:
+    inputs:
+      production:
+        description: "Déployer aussi en production, après les tests"
+        type: boolean
+        default: false
 
   push:
     branches:
@@ -67,8 +72,9 @@ jobs:
     name: Deploy to production
     runs-on: ubuntu-latest
 
-    # Production is only deployed after a merge/push to main.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Production is never deployed by a merge: only by hand, from main, with the
+    # "production" box ticked (Actions > FF2B Database > Run workflow).
+    if: github.event_name == 'workflow_dispatch' && inputs.production && github.ref == 'refs/heads/main'
 
     needs:
       - test
