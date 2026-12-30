@@ -84,11 +84,7 @@ To apply all pending migrations to your target database:
 sqitch deploy
 ```
 
-To deploy to a specific target (e.g., production):
-
-```bash
-sqitch deploy prod
-```
+Staging and production are deployed on their own server, with `sudo ff2b-migrate` (see the README).
 
 ---
 
@@ -120,5 +116,6 @@ sqitch status
 
 ## 4. Security & Best Practices
 
+- **Never edit a deployed change:** once `baseline` is on staging or production, every evolution is a new change (`sqitch add`).
 - **Transactions:** Always wrap your `deploy` and `revert` SQL scripts between `BEGIN;` and `COMMIT;`.
 - **Idempotent verification:** Ensure `verify` scripts contain non-mutating SQL queries (e.g., `SELECT ... WHERE FALSE;`).

@@ -2,46 +2,4 @@
 %project=ff2b_db
 %uri=https://github.com/FF2B-Badnieshton/ff2b-database.git
 
-appschema 2026-10-07T19:56:57Z Alexandre LARUE <contact@alexandre-larue.fr> # Initial baseline
-courts 2026-10-11T14:36:04Z Alexandre LARUE <contact@alexandre-larue.fr> # Add the courts table to manage the courts of a practice site
-persons_document_mentions 2026-10-16T13:42:23Z Alexandre LARUE <contact@alexandre-larue.fr> # Add the persons_documents_mentions table
-price_licences 2026-10-16T17:40:38Z Alexandre LARUE <contact@alexandre-larue.fr> # Add table license_type_prices
-competition_organizer 2026-10-17T21:57:43Z Alexandre LARUE <contact@alexandre-larue.fr> # Alter table competitions to add organizing_organisation
-players 2026-10-22T19:21:39Z Alexandre LARUE <contact@alexandre-larue.fr> # Add players table to track the sportive career of a person & adaptation of bdd schema to the registration form
-arbitrator 2026-10-26T10:27:26Z Alexandre LARUE <contact@alexandre-larue.fr> # Add arbitrator for competition
-create-schemas 2026-11-30T18:51:56Z Alexandre LARUE <contact@alexandre-larue.fr> # Create logical schemas for database domain separation
-schema_shared 2026-12-01T09:16:59Z Alexandre LARUE <contact@alexandre-larue.fr> # Move out shared tables in the shared schema
-schema_iam 2026-12-01T20:19:27Z Alexandre LARUE <contact@alexandre-larue.fr> # Move out authentification & control tables to iam schema
-schema_directory 2026-12-01T21:34:37Z Alexandre LARUE <contact@alexandre-larue.fr> # Move out all the tables dealing with physical persons or entities in directory schema
-schema_facilities 2026-12-01T22:08:03Z Alexandre LARUE <contact@alexandre-larue.fr> # Move out all tables refering to facilities in facilities schema
-schema_sport 2026-12-01T22:25:56Z Alexandre LARUE <contact@alexandre-larue.fr> # Move out all tables referring to the sports into the sport schema
-schema_documents 2026-12-02T09:45:14Z Alexandre LARUE <contact@alexandre-larue.fr> # Move out documents table into documents schemas
-schema_governance 2026-12-03T15:03:25Z Alexandre LARUE <contact@alexandre-larue.fr> # Move out the table related to governance into governance schema
-schema_finance 2026-12-05T11:17:52Z Alexandre LARUE <contact@alexandre-larue.fr> # Move out all tables related to finance intothe finance schema.
-schema_audit 2026-12-05T11:33:23Z Alexandre LARUE <contact@alexandre-larue.fr> # Move table logs into schema
-persons_unique_email [schema_directory] 2026-12-09T12:02:54Z Alexandre LARUE <contact@alexandre-larue.fr> # Make persons email/phone nullable, add case-insensitive unique index on email and lookup index on phone
-persons_identity_check [persons_unique_email] 2026-12-10T22:08:56Z Alexandre LARUE <contact@alexandre-larue.fr> # Require first_name, last_name and birthdate on persons unless status = 2
-location-enhancement 2026-12-12T14:37:43Z Alexandre LARUE <contact@alexandre-larue.fr> # Improvements to the geographical reference tables for the location module of the API
-location-search [location-enhancement] 2026-12-12T15:22:25Z Alexandre LARUE <contact@alexandre-larue.fr> # Install unaccent & pg_trgm, add shared.normalize_name() and a trigram index for municipality name search
-licenses-enhancement [schema_finance schema_directory] 2026-12-13T00:36:21Z Alexandre LARUE <contact@alexandre-larue.fr> # One license per person/season/type and no license for an anonymized person
-iam_permissions [schema_iam] 2026-12-13T14:18:20Z Alexandre LARUE <contact@alexandre-larue.fr> # Permission catalogue and role/permission link (RBAC)
-iam_users_roles_scope [schema_iam schema_facilities] 2026-12-13T14:18:21Z Alexandre LARUE <contact@alexandre-larue.fr> # Site scope, validity dates and revocation on iam.users_roles
-iam_auth_tokens [schema_iam] 2026-12-13T14:18:22Z Alexandre LARUE <contact@alexandre-larue.fr> # perms_version on iam.users and iam.refresh_tokens table
-seed_rbac_v1 [iam_permissions iam_users_roles_scope] 2026-12-13T14:18:23Z Alexandre LARUE <contact@alexandre-larue.fr> # V1 access profiles of the FF2B rights matrix and their permissions
-iam_purge_refresh_tokens [iam_auth_tokens] 2026-12-13T16:36:20Z Alexandre LARUE <contact@alexandre-larue.fr> # iam.purge_refresh_tokens(): delete dead refresh token families
-iam_purge_refresh_tokens_cron [iam_purge_refresh_tokens] 2026-12-13T16:36:21Z Alexandre LARUE <contact@alexandre-larue.fr> # Daily pg_cron job for the refresh token purge (no-op without pg_cron)
-users_roles_no_overlap [iam_users_roles_scope] 2026-12-14T15:44:23Z Alexandre LARUE <contact@alexandre-larue.fr> # Forbid overlapping active grants of the same role to the same account
-iam_anonymization_users 2026-12-18T15:18:19Z Alexandre LARUE <contact@alexandre-larue.fr> # Constraints & check of anonymization for the users accounts
-iam_users_roles_revoke_id 2026-12-18T16:16:21Z Alexandre LARUE <contact@alexandre-larue.fr> # Add new column to see who has revoked role
-forbid_logs_suppression 2026-12-24T20:51:08Z Alexandre Larue <contact@alexandre-larue.fr> # Adding a function to forbid logs deletion
-users_person_not_anonymized [iam_anonymization_users] 2026-12-24T22:31:21Z Alexandre Larue <contact@alexandre-larue.fr> # Forbid linking an account to an anonymized person
-reference_statuses [persons_identity_check iam_anonymization_users] 2026-12-25T00:00:00Z Alexandre Larue <contact@alexandre-larue.fr> # Pin the reference statuses of persons and accounts, and protect the reserved ones
-iam_refresh_tokens_family_created_at [iam_auth_tokens] 2026-12-25T00:30:00Z Alexandre Larue <contact@alexandre-larue.fr> # Start of the session on every refresh token, to bound its lifetime
-iam_password_reset_tokens [iam_auth_tokens] 2026-12-25T01:30:00Z Alexandre Larue <contact@alexandre-larue.fr> # Hashed single-use password reset tokens
-practice_sites_scope [licenses-enhancement schema_facilities users_roles_no_overlap] 2026-12-25T10:00:00Z Alexandre Larue <contact@alexandre-larue.fr> # Attach licenses to a practice site, and forbid overlapping referent mandates
-iam_consents_versions [schema_iam persons_identity_check] 2026-12-25T12:00:00Z Alexandre Larue <contact@alexandre-larue.fr> # Version every consent, keep the consents append-only, and refuse consents for anonymized persons
-iam_account_invitations [reference_statuses iam_anonymization_users iam_password_reset_tokens] 2026-12-25T12:30:00Z Alexandre Larue <contact@alexandre-larue.fr> # Invited accounts without a password, and invitation tokens
-player_contacts_person [schema_sport players] 2026-12-25T15:00:00Z Alexandre Larue <contact@alexandre-larue.fr> # Attach the legal representative and emergency contacts to the person, not only to its player profile
-iam_email_change_links [iam_account_invitations] 2026-12-30T01:38:53Z Alexandre Larue <contact@alexandre-larue.fr> # Links that confirm a new login email
-iam_custom_roles [seed_rbac_v1] 2026-12-30T01:38:53Z Alexandre Larue <contact@alexandre-larue.fr> # Custom roles: lock the base roles, archive the others
-volunteering [practice_sites_scope reference_statuses iam_custom_roles] 2026-12-30T03:03:35Z Alexandre Larue <contact@alexandre-larue.fr> # Volunteer profiles, missions and assignments, instead of the unused volunteers table
+baseline 2026-12-30T19:00:00Z Alexandre LARUE <contact@alexandre-larue.fr> # Whole schema in a single change
