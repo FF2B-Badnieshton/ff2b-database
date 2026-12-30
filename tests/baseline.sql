@@ -183,6 +183,30 @@ SELECT pg_temp.accepted('un match amical, sans compétition ni inscription',
 SELECT pg_temp.refused('la même personne des deux côtés',
     'UPDATE sport.game_side SET person_id = pg_temp.p(5) WHERE id = 9004', 'game_player_one_side');
 
+-- Seul un joueur accepté entre dans un match ; il peut ensuite abandonner
+INSERT INTO sport.games (id, competition_id, phase_id, format_id, date) VALUES (9005, 9001, 9001, 9001, now());
+INSERT INTO sport.game_side (id, game_id, side_number, person_id) VALUES (9007, 9005, 1, pg_temp.p(3));
+SET CONSTRAINTS ALL IMMEDIATE;
+SET CONSTRAINTS ALL DEFERRED;
+SELECT pg_temp.refused('changer la catégorie d''une phase déjà jouée',
+    'UPDATE sport.competition_phases SET category_id = 9002, position = 2 WHERE id = 9001', 'game_players_registered');
+SELECT pg_temp.refused('un joueur dont l''inscription est en attente',
+    $$UPDATE sport.competition_participant SET status = 'pending' WHERE competition_id = 9001 AND person_id = pg_temp.p(4);
+      INSERT INTO sport.game_side (game_id, side_number, person_id) VALUES (9005, 2, pg_temp.p(4))$$,
+    'game_players_registered');
+SELECT pg_temp.refused('refuser l''inscription d''un joueur qui a un match',
+    $$UPDATE sport.competition_participant SET status = 'declined' WHERE competition_id = 9001 AND person_id = pg_temp.p(3)$$,
+    'game_players_registered');
+SELECT pg_temp.accepted('un joueur qui abandonne, puis son match perdu par forfait',
+    $$UPDATE sport.competition_participant SET status = 'withdrawn' WHERE competition_id = 9001 AND person_id = pg_temp.p(3);
+      UPDATE sport.games SET status = 'forfeited', forfeited_side = 1 WHERE id = 9005$$);
+SELECT pg_temp.refused('un nouveau match pour un joueur qui a abandonné',
+    $$INSERT INTO sport.games (id, competition_id, phase_id, format_id, date) VALUES (9006, 9001, 9001, 9001, now());
+      INSERT INTO sport.game_side (game_id, side_number, person_id) VALUES (9006, 1, pg_temp.p(3))$$,
+    'game_players_registered');
+SELECT pg_temp.accepted('le même joueur, de retour',
+    $$UPDATE sport.competition_participant SET status = 'accepted' WHERE competition_id = 9001 AND person_id = pg_temp.p(3)$$);
+
 -- Forfait
 SELECT pg_temp.refused('un forfait sans dire qui',
     $$UPDATE sport.games SET status = 'forfeited' WHERE id = 9003$$, 'games_forfeited_side_check');
@@ -212,7 +236,10 @@ SELECT pg_temp.refused('retirer de l''équipe un membre qui a joué',
     'DELETE FROM sport.team_members WHERE team_id = 9001 AND person_id = pg_temp.p(1)', 'game_side_players');
 SELECT pg_temp.refused('l''équipe d''une autre compétition',
     'UPDATE sport.game_side SET team_id = 9003 WHERE id = 9006', 'game_teams_competition');
-SELECT pg_temp.accepted('supprimer un match et ses résultats', 'DELETE FROM sport.games WHERE id IN (9001, 9003, 9004)');
+SELECT pg_temp.refused('refuser l''inscription d''un membre d''équipe qui a joué',
+    $$UPDATE sport.competition_participant SET status = 'declined' WHERE competition_id = 9001 AND person_id = pg_temp.p(1) AND category_id = 9001;
+      DELETE FROM sport.games WHERE id = 9001$$, 'game_players_registered');
+SELECT pg_temp.accepted('supprimer un match et ses résultats', 'DELETE FROM sport.games WHERE id IN (9001, 9003, 9004, 9005)');
 SELECT pg_temp.accepted('supprimer une compétition, ses équipes et ses inscriptions', 'DELETE FROM sport.competitions WHERE id = 9001');
 
 -- Documents -----------------------------------------------------------------
@@ -241,6 +268,17 @@ SELECT pg_temp.accepted('une deuxième version',
       VALUES (pg_temp.p(301), 2, 'g.pdf', 'test/v2', 'application/pdf', 10, repeat('b', 64))$$);
 SELECT pg_temp.is_true('une nouvelle version est à valider de nouveau',
     (SELECT validation_status = 'pending' FROM documents.document_versions WHERE storage_path = 'test/v2'));
+SELECT pg_temp.refused('remplacer le fichier d''une version acceptée',
+    $$UPDATE documents.document_versions SET hash = repeat('c', 64) WHERE id = pg_temp.p(401)$$, 'document_versions_file_frozen');
+SELECT pg_temp.accepted('ranger le fichier ailleurs',
+    $$UPDATE documents.document_versions SET storage_path = 'test/deplace' WHERE id = pg_temp.p(401)$$);
+UPDATE documents.documents SET document_type_id = 9001 WHERE id = pg_temp.p(302);
+SELECT pg_temp.is_true('changer de type pour un type à valider',
+    (SELECT validation_status = 'pending' FROM documents.document_versions WHERE id = pg_temp.p(402)));
+UPDATE documents.documents SET document_type_id = 9002 WHERE id = pg_temp.p(302);
+UPDATE documents.documents SET document_type_id = 9002 WHERE id = pg_temp.p(301);
+SELECT pg_temp.is_true('changer pour un type sans validation, en gardant les décisions',
+    (SELECT array_agg(validation_status ORDER BY id) = '{accepted,not_required}' FROM documents.document_versions WHERE id IN (pg_temp.p(401), pg_temp.p(402))));
 SELECT pg_temp.refused('deux documents pour le même fichier',
     $$INSERT INTO documents.document_versions (document_id, version_number, filename, storage_path, mime_type, file_size, hash)
       VALUES (pg_temp.p(302), 2, 'g.pdf', 'test/v2', 'application/pdf', 10, repeat('b', 64))$$,
@@ -269,6 +307,19 @@ SELECT pg_temp.is_true('l''anonymisation met à la corbeille les documents de la
 SELECT pg_temp.refused('une licence pour une personne anonymisée',
     $$INSERT INTO finance.licenses (license_type, person_id, season_id, request_date, license_status, practice_site_id)
       VALUES (9001, pg_temp.p(1), 9001, '2090-10-01', 'demandée', 9001)$$, 'licenses_person_not_anonymized');
+SELECT pg_temp.refused('des données de santé pour une personne anonymisée',
+    $$INSERT INTO sport.player_medical_information (player_id, allergies) VALUES (pg_temp.p(501), 'x')$$, 'anonymized_person_data');
+SELECT pg_temp.refused('un document pour une personne anonymisée',
+    'INSERT INTO documents.documents_persons (document_id, person_id) VALUES (pg_temp.p(306), pg_temp.p(1))', 'anonymized_person_data');
+SELECT pg_temp.refused('un document pour la licence d''une personne anonymisée',
+    'INSERT INTO documents.documents_licenses (document_id, license_id) VALUES (pg_temp.p(306), pg_temp.p(101))', 'anonymized_person_data');
+SELECT pg_temp.refused('un certificat pour la licence d''une personne anonymisée',
+    'UPDATE finance.licenses SET document_id = pg_temp.p(306) WHERE id = pg_temp.p(101)', 'licenses_person_not_anonymized');
+SELECT pg_temp.accepted('terminer la licence d''une personne anonymisée',
+    $$UPDATE finance.licenses SET license_status = 'expirée', document_id = NULL WHERE id = pg_temp.p(101)$$);
+SELECT pg_temp.refused('une anonymisation annulée',
+    $$UPDATE directory.persons SET status = 1, first_name = 'a', last_name = 'b', birthdate = '2000-01-01' WHERE ff2b_id = pg_temp.p(1)$$,
+    'persons_anonymized_final');
 SELECT pg_temp.refused('un log modifié',
     $$INSERT INTO audit.logs (action, schema_name, table_name) VALUES ('READ', 'a', 'b'); DELETE FROM audit.logs$$, 'logs_append_only');
 

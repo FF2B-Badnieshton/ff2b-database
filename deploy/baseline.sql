@@ -1034,6 +1034,48 @@ CREATE TRIGGER document_versions_initial_validation
     BEFORE INSERT ON documents.document_versions
     FOR EACH ROW EXECUTE FUNCTION documents.set_initial_validation_status();
 
+-- Le document change de type : ses versions sans décision suivent la règle du
+-- nouveau type. Les décisions déjà prises restent.
+CREATE FUNCTION documents.apply_document_type_change()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    UPDATE documents.document_versions v
+    SET validation_status = CASE WHEN t.requires_validation THEN 'pending' ELSE 'not_required' END
+    FROM documents.document_types t
+    WHERE t.id = NEW.document_type_id
+      AND v.document_id = NEW.id
+      AND v.validation_status IN ('not_required', 'pending');
+    RETURN NULL;
+END;
+$$;
+
+CREATE TRIGGER documents_type_change
+    AFTER UPDATE OF document_type_id ON documents.documents
+    FOR EACH ROW WHEN (NEW.document_type_id <> OLD.document_type_id)
+    EXECUTE FUNCTION documents.apply_document_type_change();
+
+-- Le fichier d'une version ne change pas : on accepterait un fichier, puis on en
+-- servirait un autre. Son emplacement (storage_path) reste modifiable.
+CREATE FUNCTION documents.forbid_version_file_change()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    RAISE EXCEPTION 'Le fichier d''une version ne change pas : déposez une nouvelle version.'
+        USING ERRCODE = 'restrict_violation', CONSTRAINT = 'document_versions_file_frozen';
+END;
+$$;
+
+CREATE TRIGGER document_versions_file_frozen
+    BEFORE UPDATE ON documents.document_versions
+    FOR EACH ROW WHEN (
+        (NEW.document_id, NEW.version_number, NEW.hash, NEW.file_size)
+        IS DISTINCT FROM (OLD.document_id, OLD.version_number, OLD.hash, OLD.file_size)
+    )
+    EXECUTE FUNCTION documents.forbid_version_file_change();
+
 
 -- ===========================================================================
 -- finance : licences, tarifs et paiements
@@ -1112,6 +1154,7 @@ COMMENT ON COLUMN finance.licenses.license_status IS 'License status.';
 COMMENT ON COLUMN finance.licenses.document_id IS 'Identifier of the associated document.';
 COMMENT ON COLUMN finance.licenses.practice_site_id IS 'Practice site of the license (required by a trigger).';
 
+-- Une personne anonymisée ne reçoit ni licence, ni document sur une ancienne.
 CREATE FUNCTION finance.forbid_license_for_anonymized_person()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -1119,6 +1162,12 @@ AS $$
 DECLARE
     v_status smallint;
 BEGIN
+    IF TG_OP = 'UPDATE'
+       AND NEW.person_id = OLD.person_id
+       AND (NEW.document_id IS NULL OR NEW.document_id IS NOT DISTINCT FROM OLD.document_id) THEN
+        RETURN NEW;
+    END IF;
+
     SELECT p.status
     INTO v_status
     FROM directory.persons p
@@ -1137,7 +1186,7 @@ END;
 $$;
 
 CREATE TRIGGER licenses_person_not_anonymized
-    BEFORE INSERT OR UPDATE OF person_id ON finance.licenses
+    BEFORE INSERT OR UPDATE OF person_id, document_id ON finance.licenses
     FOR EACH ROW EXECUTE FUNCTION finance.forbid_license_for_anonymized_person();
 
 -- Un trigger plutôt qu'un NOT NULL : l'API reconnaît l'erreur à son nom.
@@ -1659,7 +1708,9 @@ DECLARE
     v_game     sport.games%ROWTYPE;
     v_category integer;
 BEGIN
-    SELECT * INTO v_game FROM sport.games WHERE id = p_game_id;
+    -- Le verrou fait passer l'une après l'autre deux transactions qui modifient le
+    -- même match : sinon chacune ignorerait ce que l'autre vient d'écrire.
+    SELECT * INTO v_game FROM sport.games WHERE id = p_game_id FOR NO KEY UPDATE;
     -- Match supprimé dans la même transaction : rien à vérifier.
     IF NOT FOUND THEN
         RETURN;
@@ -1715,17 +1766,25 @@ BEGIN
             USING ERRCODE = 'check_violation', CONSTRAINT = 'game_player_one_side';
     END IF;
 
-    -- En compétition, un joueur individuel est inscrit, dans la catégorie de la
-    -- phase. Les membres d'une équipe le sont déjà (team_members_participant_fkey).
+    -- En compétition, chaque joueur est inscrit, dans la catégorie de la phase. Un
+    -- joueur qui a abandonné garde ses matchs, mais n'en a pas de nouveaux
+    -- (require_accepted_player).
     IF v_game.competition_id IS NOT NULL AND EXISTS (
         SELECT 1
-        FROM sport.game_side s
-        WHERE s.game_id = p_game_id
-          AND s.person_id IS NOT NULL
-          AND NOT EXISTS (
+        FROM (
+            SELECT person_id FROM sport.game_side
+            WHERE game_id = p_game_id AND person_id IS NOT NULL
+            UNION
+            SELECT gp.person_id
+            FROM sport.game_side s
+            JOIN sport.game_participant gp ON gp.game_side_id = s.id
+            WHERE s.game_id = p_game_id
+        ) player
+        WHERE NOT EXISTS (
               SELECT 1 FROM sport.competition_participant cp
               WHERE cp.competition_id = v_game.competition_id
-                AND cp.person_id = s.person_id
+                AND cp.person_id = player.person_id
+                AND cp.status IN ('accepted', 'withdrawn')
                 AND (v_category IS NULL OR cp.category_id = v_category)
           )
     ) THEN
@@ -1839,7 +1898,67 @@ BEGIN
     PERFORM sport.check_game(g.id)
     FROM sport.games g
     WHERE g.competition_id = OLD.competition_id
-      AND EXISTS (SELECT 1 FROM sport.game_side s WHERE s.game_id = g.id AND s.person_id = OLD.person_id);
+      AND EXISTS (
+          SELECT 1
+          FROM sport.game_side s
+          LEFT JOIN sport.game_participant gp ON gp.game_side_id = s.id
+          WHERE s.game_id = g.id AND OLD.person_id IN (s.person_id, gp.person_id)
+      );
+    RETURN NULL;
+END;
+$$;
+
+CREATE FUNCTION sport.validate_phase_change()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    PERFORM sport.check_game(id) FROM sport.games WHERE phase_id = NEW.id;
+    RETURN NULL;
+END;
+$$;
+
+-- Un joueur qu'on ajoute à un match de compétition a une inscription acceptée.
+CREATE FUNCTION sport.require_accepted_player()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_side_id     integer;
+    v_competition integer;
+    v_category    integer;
+BEGIN
+    IF TG_TABLE_NAME = 'game_side' THEN
+        v_side_id := NEW.id;
+    ELSE
+        v_side_id := NEW.game_side_id;
+    END IF;
+
+    SELECT g.competition_id, ph.category_id
+    INTO v_competition, v_category
+    FROM sport.game_side s
+    JOIN sport.games g ON g.id = s.game_id
+    LEFT JOIN sport.competition_phases ph ON ph.id = g.phase_id
+    WHERE s.id = v_side_id;
+
+    -- Match amical, équipe, ou côté supprimé depuis : rien à vérifier.
+    IF v_competition IS NULL OR NEW.person_id IS NULL THEN
+        RETURN NULL;
+    END IF;
+
+    -- FOR SHARE : l'inscription ne peut pas être refusée en même temps.
+    PERFORM 1
+    FROM sport.competition_participant cp
+    WHERE cp.competition_id = v_competition
+      AND cp.person_id = NEW.person_id
+      AND cp.status = 'accepted'
+      AND (v_category IS NULL OR cp.category_id = v_category)
+    FOR SHARE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'La personne % n''a pas d''inscription acceptée à la compétition, dans la catégorie de la phase.',
+            NEW.person_id
+            USING ERRCODE = 'check_violation', CONSTRAINT = 'game_players_registered';
+    END IF;
     RETURN NULL;
 END;
 $$;
@@ -1875,9 +1994,24 @@ CREATE CONSTRAINT TRIGGER team_competition_game_integrity
     FOR EACH ROW EXECUTE FUNCTION sport.validate_team_change();
 
 CREATE CONSTRAINT TRIGGER registration_game_integrity
-    AFTER UPDATE OF competition_id, person_id, category_id OR DELETE ON sport.competition_participant
+    AFTER UPDATE OF competition_id, person_id, category_id, status OR DELETE ON sport.competition_participant
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION sport.validate_registration_change();
+
+CREATE CONSTRAINT TRIGGER phase_game_integrity
+    AFTER UPDATE OF category_id ON sport.competition_phases
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION sport.validate_phase_change();
+
+CREATE CONSTRAINT TRIGGER game_side_accepted_player
+    AFTER INSERT OR UPDATE OF person_id, game_id ON sport.game_side
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION sport.require_accepted_player();
+
+CREATE CONSTRAINT TRIGGER game_participant_accepted_player
+    AFTER INSERT OR UPDATE OF person_id, game_side_id ON sport.game_participant
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION sport.require_accepted_player();
 
 
 -- ===========================================================================
@@ -2280,5 +2414,59 @@ CREATE TRIGGER persons_erase_anonymized_data
     AFTER UPDATE OF status ON directory.persons
     FOR EACH ROW WHEN (NEW.status = 2 AND OLD.status IS DISTINCT FROM 2)
     EXECUTE FUNCTION directory.erase_anonymized_person_data();
+
+-- Une anonymisation est définitive.
+CREATE FUNCTION directory.forbid_anonymization_reversal()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    RAISE EXCEPTION 'L''anonymisation d''une personne est définitive.'
+        USING ERRCODE = 'restrict_violation', CONSTRAINT = 'persons_anonymized_final';
+END;
+$$;
+
+CREATE TRIGGER persons_anonymized_final
+    BEFORE UPDATE OF status ON directory.persons
+    FOR EACH ROW WHEN (OLD.status = 2 AND NEW.status IS DISTINCT FROM 2)
+    EXECUTE FUNCTION directory.forbid_anonymization_reversal();
+
+-- Ce qui a été effacé ne revient pas : ni données de santé, ni documents.
+CREATE FUNCTION directory.forbid_data_for_anonymized_person()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_person uuid;
+    v_status smallint;
+BEGIN
+    IF TG_TABLE_NAME = 'player_medical_information' THEN
+        SELECT person_id INTO v_person FROM sport.players WHERE id = NEW.player_id;
+    ELSIF TG_TABLE_NAME = 'documents_licenses' THEN
+        SELECT person_id INTO v_person FROM finance.licenses WHERE id = NEW.license_id;
+    ELSE
+        v_person := NEW.person_id;
+    END IF;
+
+    SELECT p.status INTO v_status FROM directory.persons p WHERE p.ff2b_id = v_person FOR SHARE;
+    IF v_status = 2 THEN
+        RAISE EXCEPTION 'La personne % est anonymisée : ses données de santé et ses documents ont été effacés.', v_person
+            USING ERRCODE = 'check_violation', CONSTRAINT = 'anonymized_person_data';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER player_medical_information_not_anonymized
+    BEFORE INSERT OR UPDATE ON sport.player_medical_information
+    FOR EACH ROW EXECUTE FUNCTION directory.forbid_data_for_anonymized_person();
+
+CREATE TRIGGER documents_persons_not_anonymized
+    BEFORE INSERT OR UPDATE ON documents.documents_persons
+    FOR EACH ROW EXECUTE FUNCTION directory.forbid_data_for_anonymized_person();
+
+CREATE TRIGGER documents_licenses_not_anonymized
+    BEFORE INSERT OR UPDATE ON documents.documents_licenses
+    FOR EACH ROW EXECUTE FUNCTION directory.forbid_data_for_anonymized_person();
 
 COMMIT;
