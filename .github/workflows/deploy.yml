@@ -1,22 +1,14 @@
 name: FF2B Database
 
+# Teste la migration. Rien n'est déployé d'ici : PostgreSQL n'est joignable que
+# depuis son serveur, où la commande `ff2b-migrate` (dépôt ff2b-infra) s'en charge.
+
 on:
   workflow_dispatch:
-    inputs:
-      production:
-        description: "Déployer aussi en production, après les tests"
-        type: boolean
-        default: false
-
+  pull_request:
   push:
     branches:
       - main
-    paths:
-      - "deploy/**"
-      - "revert/**"
-      - "verify/**"
-      - "sqitch.conf"
-      - "sqitch.plan"
 
 permissions:
   contents: read
@@ -25,62 +17,27 @@ jobs:
   test:
     name: Test database migrations
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     services:
       postgres:
         image: postgres:18
         env:
-          POSTGRES_DB: ff2b_test
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
         ports:
           - 5432:5432
 
         options: >-
-          --health-cmd "pg_isready -U postgres -d ff2b_test"
+          --health-cmd "pg_isready -U postgres"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install Sqitch
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            sqitch \
-            libdbd-pg-perl \
-            postgresql-client
-
-      - name: Deploy migrations
-        env:
-          PGPASSWORD: postgres
-        run: |
-          sqitch deploy --verify \
-            db:pg://postgres:postgres@localhost:5432/ff2b_test
-
-      - name: Check migration status
-        env:
-          PGPASSWORD: postgres
-        run: |
-          sqitch status \
-            db:pg://postgres:postgres@localhost:5432/ff2b_test
-
-  deploy:
-    name: Deploy to production
-    runs-on: ubuntu-latest
-
-    # Production is never deployed by a merge: only by hand, from main, with the
-    # "production" box ticked (Actions > FF2B Database > Run workflow).
-    if: github.event_name == 'workflow_dispatch' && inputs.production && github.ref == 'refs/heads/main'
-
-    needs:
-      - test
-
-    environment:
-      name: production
+    # Comme sur les serveurs, la base appartient à un compte qui n'est pas
+    # superutilisateur. Ces mots de passe ne servent qu'à la base du test.
+    env:
+      TARGET: db:pg://ff2b_owner:owner@localhost:5432/ff2b_test
 
     steps:
       - name: Checkout
@@ -94,25 +51,25 @@ jobs:
             libdbd-pg-perl \
             postgresql-client
 
-      - name: Configure production target
+      - name: Create the database
         env:
-          PROD_DB_HOST: ${{ secrets.PROD_DB_HOST }}
-          PROD_DB_PORT: ${{ secrets.PROD_DB_PORT }}
-          PROD_DB_NAME: ${{ secrets.PROD_DB_NAME }}
-          PROD_DB_USER: ${{ secrets.PROD_DB_USER }}
-
+          PGPASSWORD: postgres
         run: |
-          sqitch config --local target.prod.uri \
-            "db:pg://${PROD_DB_USER}@${PROD_DB_HOST}:${PROD_DB_PORT}/${PROD_DB_NAME}"
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE ff2b_owner LOGIN PASSWORD 'owner'" \
+            -c "CREATE DATABASE ff2b_test OWNER ff2b_owner"
 
       - name: Deploy migrations
-        env:
-          PGPASSWORD: ${{ secrets.PROD_DB_PASSWORD }}
-        run: |
-          sqitch deploy --verify prod
+        run: sqitch deploy --verify "$TARGET"
 
-      - name: Check final status
+      - name: Test the business rules
         env:
-          PGPASSWORD: ${{ secrets.PROD_DB_PASSWORD }}
+          PGPASSWORD: owner
         run: |
-          sqitch status prod
+          psql -X -h localhost -U ff2b_owner -d ff2b_test \
+            -v ON_ERROR_STOP=1 -f tests/baseline.sql
+
+      - name: Revert, then deploy again
+        run: |
+          sqitch revert -y "$TARGET"
+          sqitch deploy --verify "$TARGET"

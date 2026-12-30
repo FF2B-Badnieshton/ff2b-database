@@ -90,7 +90,7 @@ jobs:
             -db ff2b \
             -u postgres \
             -p postgres \
-            -schemas "shared,iam,directory,facilities,sport,documents,governance,finance,audit" \
+            -schemas "shared,iam,directory,facilities,sport,documents,governance,finance,volunteering,audit" \
             -vizjs \
             -degree 1 \
 
